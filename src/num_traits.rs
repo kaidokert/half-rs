@@ -106,12 +106,29 @@ impl One for f16 {
     fn one() -> Self {
         Self::ONE
     }
+
+    // const-num-traits strips the `set_one`/`is_one` defaults (non-const bodies).
+    #[inline]
+    fn set_one(&mut self) {
+        *self = One::one();
+    }
+
+    #[inline]
+    fn is_one(&self) -> bool {
+        *self == Self::ONE
+    }
 }
 
 impl Zero for f16 {
     #[inline]
     fn zero() -> Self {
         Self::ZERO
+    }
+
+    // const-num-traits strips the `set_zero` default (non-const body).
+    #[inline]
+    fn set_zero(&mut self) {
+        *self = Zero::zero();
     }
 
     #[inline]
@@ -748,16 +765,17 @@ impl_as_primitive_f16_from!(f64, from_f64);
 impl ToBytes for f16 {
     type Bytes = [u8; 2];
 
-    fn to_be_bytes(&self) -> Self::Bytes {
-        Self::to_be_bytes(*self)
+    // const-num-traits' `ToBytes` takes `self` by value (it returns `Bytes`).
+    fn to_be_bytes(self) -> Self::Bytes {
+        Self::to_be_bytes(self)
     }
 
-    fn to_le_bytes(&self) -> Self::Bytes {
-        Self::to_le_bytes(*self)
+    fn to_le_bytes(self) -> Self::Bytes {
+        Self::to_le_bytes(self)
     }
 
-    fn to_ne_bytes(&self) -> Self::Bytes {
-        Self::to_ne_bytes(*self)
+    fn to_ne_bytes(self) -> Self::Bytes {
+        Self::to_ne_bytes(self)
     }
 }
 
@@ -877,12 +895,29 @@ impl One for bf16 {
     fn one() -> Self {
         Self::ONE
     }
+
+    // const-num-traits strips the `set_one`/`is_one` defaults (non-const bodies).
+    #[inline]
+    fn set_one(&mut self) {
+        *self = One::one();
+    }
+
+    #[inline]
+    fn is_one(&self) -> bool {
+        *self == Self::ONE
+    }
 }
 
 impl Zero for bf16 {
     #[inline]
     fn zero() -> Self {
         Self::ZERO
+    }
+
+    // const-num-traits strips the `set_zero` default (non-const body).
+    #[inline]
+    fn set_zero(&mut self) {
+        *self = Zero::zero();
     }
 
     #[inline]
@@ -1520,16 +1555,17 @@ impl_as_primitive_bf16_from!(f64, from_f64);
 impl ToBytes for bf16 {
     type Bytes = [u8; 2];
 
-    fn to_be_bytes(&self) -> Self::Bytes {
-        Self::to_be_bytes(*self)
+    // const-num-traits' `ToBytes` takes `self` by value (it returns `Bytes`).
+    fn to_be_bytes(self) -> Self::Bytes {
+        Self::to_be_bytes(self)
     }
 
-    fn to_le_bytes(&self) -> Self::Bytes {
-        Self::to_le_bytes(*self)
+    fn to_le_bytes(self) -> Self::Bytes {
+        Self::to_le_bytes(self)
     }
 
-    fn to_ne_bytes(&self) -> Self::Bytes {
-        Self::to_ne_bytes(*self)
+    fn to_ne_bytes(self) -> Self::Bytes {
+        Self::to_ne_bytes(self)
     }
 }
 
@@ -1551,30 +1587,35 @@ impl FromBytes for bf16 {
 
 macro_rules! impl_signed {
     ($ty:ty) => {
+        // const-num-traits extracts `signum` into its own `Signum` atom.
+        impl ::num_traits::Signum for $ty {
+            type Output = $ty;
+
+            #[inline]
+            fn signum(self) -> Self {
+                ::num_traits::float::Float::signum(self)
+            }
+        }
+
         impl ::num_traits::Signed for $ty {
             #[inline]
-            fn abs(&self) -> Self {
-                ::num_traits::float::Float::abs(*self)
+            fn abs(self) -> Self {
+                ::num_traits::float::Float::abs(self)
             }
 
             #[inline]
-            fn abs_sub(&self, other: &Self) -> Self {
-                ::num_traits::float::Float::abs_sub(*self, *other)
+            fn abs_sub(self, other: Self) -> Self {
+                ::num_traits::float::Float::abs_sub(self, other)
             }
 
             #[inline]
-            fn signum(&self) -> Self {
-                ::num_traits::float::Float::signum(*self)
+            fn is_positive(self) -> bool {
+                ::num_traits::float::Float::is_sign_positive(self)
             }
 
             #[inline]
-            fn is_positive(&self) -> bool {
-                ::num_traits::float::Float::is_sign_positive(*self)
-            }
-
-            #[inline]
-            fn is_negative(&self) -> bool {
-                ::num_traits::float::Float::is_sign_negative(*self)
+            fn is_negative(self) -> bool {
+                ::num_traits::float::Float::is_sign_negative(self)
             }
         }
     };
